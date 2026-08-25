@@ -1,6 +1,6 @@
 import React from "react";
 import { Provider } from "react-redux";
-import { BrowserRouter } from "react-router-dom";
+import { HashRouter } from "react-router-dom";
 import "./App.css";
 import { store } from "./app/redux/store";
 import Index from "./app/routes/Index";
@@ -14,7 +14,7 @@ import SalesInitializer from "./app/utils/SalesInitializer";
 function App() {
   return (
     <Provider store={store}>
-      <BrowserRouter>
+      <HashRouter>
         <SalesInitializer />
         <UserManager />
         <Navbar />
@@ -22,7 +22,7 @@ function App() {
         <CartDrawer />
         <NotificationDrawer />
         {/* <Overlay /> */}
-      </BrowserRouter>
+      </HashRouter>
     </Provider>
   );
 }
