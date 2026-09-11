@@ -46,7 +46,6 @@ const ProductDetailsPage: React.FC = () => {
   const [quantity, setQuantity] = useState(1);
   const [wishlisted, setWishlisted] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
-  const [activeTab, setActiveTab] = useState<"description" | "ingredients" | "howtouse">("description");
   const [accordionOpen, setAccordionOpen] = useState<Record<string, boolean>>({ ingredients: true, howtouse: false });
 
   if (!product) {

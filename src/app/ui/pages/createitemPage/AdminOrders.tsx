@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Order, OrderStatus } from "../../../redux/slice/paidOrders";
 import { authService } from "../../../redux/configuration/auth.service";
 import { Loader, Package, Calendar } from "lucide-react";
+import toast from "react-hot-toast";
 import styles from "./AdminOrders.module.css";
 
 const AdminOrders: React.FC = () => {
@@ -21,10 +22,19 @@ const AdminOrders: React.FC = () => {
   };
 
   const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
-    const success = await authService.updateOrderStatusInDb(orderId, newStatus);
-    if (success) {
+    toast.promise(
+      authService.updateOrderStatusInDb(orderId, newStatus),
+      {
+        loading: "Updating status...",
+        success: `Order marked as ${newStatus}.`,
+        error: "Failed to update order status.",
+      },
+      {
+        style: { background: "#5A9A6F", color: "#fff" },
+      }
+    ).then(() => {
       setOrders(orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
-    }
+    }).catch(() => {});
   };
 
   const filteredOrders = filter === "all" ? orders : orders.filter(o => o.status === filter);

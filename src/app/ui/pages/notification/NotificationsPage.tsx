@@ -11,20 +11,25 @@ import {
   Notification,
 } from "../../../redux/slice/notification";
 import { useNavigate } from "react-router-dom";
+import { authService } from "../../../redux/configuration/auth.service";
 import styles from "./NotificationsPage.module.css";
 
 const NotificationsPage: React.FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { items, unreadCount } = useSelector(
-    (state: RootState) => state.notification
+    (state: RootState) => state.notification,
   );
+  const user = useSelector((state: RootState) => state.user.primaryInformation);
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
 
-  // Clean up expired notifications on mount
+  // Fetch from backend and clean up expired notifications
   useEffect(() => {
     dispatch(cleanupExpiredNotifications());
-  }, [dispatch]);
+    if (user?.email) {
+      authService.fetchNotifications(user.email);
+    }
+  }, [dispatch, user?.email]);
 
   const handleNotificationClick = (notification: Notification) => {
     // For onboarding notifications, use the special markOnboardingAsRead action
@@ -33,8 +38,9 @@ const NotificationsPage: React.FC = () => {
         dispatch(markOnboardingAsRead(notification.id));
       }
     } else if (!notification.isRead) {
-      // For other notifications, use the regular markAsRead
+      // For other notifications, use the regular markAsRead and sync to backend
       dispatch(markAsRead(notification.id));
+      authService.markNotificationRead(notification.id);
     }
 
     // Navigate if there's an action URL
@@ -45,10 +51,11 @@ const NotificationsPage: React.FC = () => {
 
   const handleRemoveNotification = (
     e: React.MouseEvent,
-    notificationId: string
+    notificationId: string,
   ) => {
     e.stopPropagation();
     dispatch(removeNotification(notificationId));
+    authService.deleteNotification(notificationId);
   };
 
   const getNotificationIcon = (type: string) => {
@@ -148,7 +155,7 @@ const NotificationsPage: React.FC = () => {
     const now = new Date();
     const notificationDate = new Date(dateString);
     const diffInSeconds = Math.floor(
-      (now.getTime() - notificationDate.getTime()) / 1000
+      (now.getTime() - notificationDate.getTime()) / 1000,
     );
 
     if (diffInSeconds < 60) {
@@ -178,6 +185,10 @@ const NotificationsPage: React.FC = () => {
 
   return (
     <div className={styles.notificationsPage}>
+      <br />
+      <br />
+      <br />
+
       <div className={styles.container}>
         {/* Header */}
         <div className={styles.header}>
@@ -258,15 +269,15 @@ const NotificationsPage: React.FC = () => {
                 {filter === "all"
                   ? "No notifications yet"
                   : filter === "unread"
-                  ? "No unread notifications"
-                  : "No read notifications"}
+                    ? "No unread notifications"
+                    : "No read notifications"}
               </h3>
               <p>
                 {filter === "all"
                   ? "You'll see important updates and messages here"
                   : filter === "unread"
-                  ? "All caught up! No new notifications"
-                  : "No read notifications to display"}
+                    ? "All caught up! No new notifications"
+                    : "No read notifications to display"}
               </p>
             </div>
           ) : (

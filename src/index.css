@@ -14,10 +14,10 @@
   --color-border-light: #F2EDE9;
 
   /* Brand Colors */
-  --color-primary:      #C9748A;   /* Dusty rose/mauve */
-  --color-primary-dark: #A85C72;
-  --color-primary-light:#E8A5B6;
-  --color-primary-pale: #FDF0F3;
+  --color-primary:      #3B82F6;   /* Blue */
+  --color-primary-dark: #2563EB;
+  --color-primary-light:#93C5FD;
+  --color-primary-pale: #EFF6FF;
 
   --color-gold:         #C9A96E;   /* Gold highlight */
   --color-gold-light:   #E8D4A8;
@@ -92,7 +92,7 @@
   --shadow-md:  0 4px 16px rgba(44, 44, 44, 0.10);
   --shadow-lg:  0 8px 32px rgba(44, 44, 44, 0.12);
   --shadow-xl:  0 16px 48px rgba(44, 44, 44, 0.15);
-  --shadow-primary: 0 8px 24px rgba(201, 116, 138, 0.25);
+  --shadow-primary: 0 8px 24px rgba(59, 130, 246, 0.25);
   --shadow-gold:    0 4px 16px rgba(201, 169, 110, 0.30);
 
   /* Transitions */
@@ -308,7 +308,7 @@ ul, ol {
 .btn-primary:hover {
   background: var(--color-primary-dark);
   transform: translateY(-1px);
-  box-shadow: 0 12px 32px rgba(201, 116, 138, 0.35);
+  box-shadow: 0 12px 32px rgba(59, 130, 246, 0.35);
   color: var(--color-text-inverse);
 }
 
@@ -452,7 +452,7 @@ ul, ol {
 
 .form-input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(201, 116, 138, 0.12);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
 }
 
 .form-input::placeholder {
@@ -588,7 +588,7 @@ ul, ol {
 /* ── Page Wrapper ── */
 .page-wrapper {
   min-height: 100vh;
-  padding-top: var(--navbar-height);
+  padding-top: calc(var(--navbar-height) + 38px);
 }
 
 /* ── Grid Utilities ── */

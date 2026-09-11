@@ -1,7 +1,7 @@
 import { auth, db } from "../../firebase";
 import { signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 import {
-  collection, doc, getDoc, setDoc, updateDoc, getDocs, addDoc, deleteDoc, query, orderBy
+  collection, doc, getDoc, setDoc, updateDoc, getDocs, addDoc, deleteDoc
 } from "firebase/firestore";
 import toast from "react-hot-toast";
 import { store } from "../store";
@@ -10,6 +10,7 @@ import { setProducts } from "../slice/products";
 import { BeautyProduct } from "../../types/product";
 import { mockBeautyProducts } from "../../mock/mockProducts";
 import { Order } from "../slice/paidOrders";
+import { Notification, setNotifications } from "../slice/notification";
 
 const provider = new GoogleAuthProvider();
 
@@ -393,8 +394,10 @@ export class AuthService {
         ...(d.data() as Omit<BeautyProduct, "id">),
       }));
 
-      store.dispatch(setProducts(products));
-      return products;
+      const combinedProducts = [...mockBeautyProducts, ...products];
+
+      store.dispatch(setProducts(combinedProducts));
+      return combinedProducts;
     } catch (err) {
       console.error("Fetch products error:", err);
       // Fallback to mock data
@@ -505,18 +508,72 @@ export class AuthService {
   async updateOrderStatusInDb(orderId: string, status: string): Promise<boolean> {
     try {
       const orderRef = doc(db, "nerves_orders", orderId);
+      const orderSnap = await getDoc(orderRef);
+      
       await updateDoc(orderRef, {
         status,
         updatedAt: new Date().toISOString()
       });
-      toast.success(`Order marked as ${status}.`, {
-        style: { background: "#5A9A6F", color: "#fff" },
-      });
+      
+      // Notify the customer
+      if (orderSnap.exists()) {
+        const orderData = orderSnap.data();
+        const email = orderData.shippingDetails?.email;
+        if (email) {
+          const notification: Omit<Notification, "id"> & { userId: string } = {
+            userId: email,
+            type: "info",
+            title: "Order Status Updated",
+            message: `Your order #${orderData.orderId?.substring(0, 8)} is now ${status}.`,
+            isRead: false,
+            createdAt: new Date().toISOString(),
+            actionUrl: "/order-status",
+            actionText: "Track Order"
+          };
+          await addDoc(collection(db, "nerves_notifications"), notification);
+        }
+      }
+
       return true;
     } catch (err: any) {
       console.error("Update order status error:", err);
-      toast.error(`Failed to update order: ${err.message}`);
-      return false;
+      throw err;
+    }
+  }
+
+  /* ── Notifications ── */
+  async fetchNotifications(email: string) {
+    try {
+      const notificationsRef = collection(db, "nerves_notifications");
+      const snapshot = await getDocs(notificationsRef);
+      const notifications: Notification[] = snapshot.docs
+        .map(d => ({ id: d.id, ...(d.data() as Omit<Notification, "id">) }))
+        .filter((n: any) => n.userId === email)
+        .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      
+      store.dispatch(setNotifications(notifications));
+      return notifications;
+    } catch (err) {
+      console.error("Fetch notifications error:", err);
+      return [];
+    }
+  }
+
+  async markNotificationRead(id: string) {
+    try {
+      const docRef = doc(db, "nerves_notifications", id);
+      await updateDoc(docRef, { isRead: true });
+    } catch (err) {
+      console.error("Mark notification read error:", err);
+    }
+  }
+
+  async deleteNotification(id: string) {
+    try {
+      const docRef = doc(db, "nerves_notifications", id);
+      await deleteDoc(docRef);
+    } catch (err) {
+      console.error("Delete notification error:", err);
     }
   }
 

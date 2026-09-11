@@ -16,8 +16,11 @@ import {
   Settings,
   Package,
   LayoutDashboard,
+  Bell,
 } from "lucide-react";
+import { authService } from "../../../redux/configuration/auth.service";
 import styles from "./navbar.module.css";
+import AnnouncementBar from "../announcementBar/AnnouncementBar";
 
 const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -33,9 +36,13 @@ const Navbar = () => {
 
   const user = useSelector((state: RootState) => state.user);
   const cart = useSelector((state: RootState) => state.cart);
+  const { unreadCount } = useSelector((state: RootState) => state.notification);
 
   const isAdmin = user.primaryInformation?.userType === "admin";
-  const cartCount = cart.items.reduce((total, item) => total + item.quantity, 0);
+  const cartCount = cart.items.reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
 
   /* ── Scroll listener ── */
   useEffect(() => {
@@ -51,21 +58,34 @@ const Navbar = () => {
     setSearchOpen(false);
   }, [location.pathname]);
 
+  /* ── Fetch notifications ── */
+  useEffect(() => {
+    if (user.isLoggedIn && user.primaryInformation?.email) {
+      authService.fetchNotifications(user.primaryInformation.email);
+    }
+  }, [user.isLoggedIn, user.primaryInformation?.email]);
+
   /* ── Click outside user menu ── */
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+      if (
+        userMenuRef.current &&
+        !userMenuRef.current.contains(e.target as Node)
+      ) {
         setUserMenuOpen(false);
       }
     };
-    if (userMenuOpen) document.addEventListener("mousedown", handleClickOutside);
+    if (userMenuOpen)
+      document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [userMenuOpen]);
 
   /* ── Lock body scroll when mobile menu is open ── */
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [mobileOpen]);
 
   const handleLogout = () => {
@@ -92,13 +112,16 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className={`${styles.navbar} ${scrolled ? styles.scrolled : ""}`}>
-        <div className={styles.navInner}>
-
+      <header className={styles.headerWrapper}>
+        <AnnouncementBar />
+        <nav className={`${styles.navbar} ${scrolled ? styles.scrolled : ""}`}>
+          <div className={styles.navInner}>
           {/* Logo */}
           <Link to="/" className={styles.logo}>
             <span className={styles.logoIcon}>✦</span>
-            <span>PECKY<span className={styles.logoBold}> BEAUTY</span></span>
+            <span>
+              PECKY<span className={styles.logoBold}> BEAUTY</span>
+            </span>
           </Link>
 
           {/* Desktop Nav Links */}
@@ -128,9 +151,30 @@ const Navbar = () => {
             </button>
 
             {/* Wishlist */}
-            <button className={styles.iconBtn} aria-label="Wishlist" id="navbar-wishlist-btn">
+            <button
+              className={styles.iconBtn}
+              aria-label="Wishlist"
+              id="navbar-wishlist-btn"
+            >
               <Heart size={20} />
             </button>
+
+            {/* Notifications */}
+            {user.isLoggedIn && (
+              <button
+                className={styles.iconBtn}
+                onClick={() => navigate("/notifications")}
+                aria-label="Notifications"
+                id="navbar-notification-btn"
+              >
+                <Bell size={20} />
+                {unreadCount > 0 && (
+                  <span className={styles.cartBadge}>
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* Cart */}
             <button
@@ -141,7 +185,9 @@ const Navbar = () => {
             >
               <ShoppingBag size={20} />
               {cartCount > 0 && (
-                <span className={styles.cartBadge}>{cartCount > 9 ? "9+" : cartCount}</span>
+                <span className={styles.cartBadge}>
+                  {cartCount > 9 ? "9+" : cartCount}
+                </span>
               )}
             </button>
 
@@ -165,16 +211,22 @@ const Navbar = () => {
                       {user.primaryInformation?.nameInitials || "U"}
                     </span>
                   )}
-                  <ChevronDown size={14} className={`${styles.chevron} ${userMenuOpen ? styles.chevronUp : ""}`} />
+                  <ChevronDown
+                    size={14}
+                    className={`${styles.chevron} ${userMenuOpen ? styles.chevronUp : ""}`}
+                  />
                 </button>
 
                 {userMenuOpen && (
                   <div className={styles.userDropdown}>
                     <div className={styles.dropdownHeader}>
                       <p className={styles.dropdownName}>
-                        {user.primaryInformation?.firstName} {user.primaryInformation?.lastName}
+                        {user.primaryInformation?.firstName}{" "}
+                        {user.primaryInformation?.lastName}
                       </p>
-                      <p className={styles.dropdownEmail}>{user.primaryInformation?.email}</p>
+                      <p className={styles.dropdownEmail}>
+                        {user.primaryInformation?.email}
+                      </p>
                     </div>
                     <div className={styles.dropdownDivider} />
                     <Link to="/account" className={styles.dropdownItem}>
@@ -192,14 +244,21 @@ const Navbar = () => {
                       <Settings size={16} /> Settings
                     </Link>
                     <div className={styles.dropdownDivider} />
-                    <button className={`${styles.dropdownItem} ${styles.dropdownLogout}`} onClick={handleLogout}>
+                    <button
+                      className={`${styles.dropdownItem} ${styles.dropdownLogout}`}
+                      onClick={handleLogout}
+                    >
                       <LogOut size={16} /> Sign Out
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              <Link to="/login" className={`${styles.loginBtn}`} id="navbar-login-btn">
+              <Link
+                to="/login"
+                className={`${styles.loginBtn}`}
+                id="navbar-login-btn"
+              >
                 Sign In
               </Link>
             )}
@@ -230,13 +289,18 @@ const Navbar = () => {
                 autoFocus
                 id="navbar-search-input"
               />
-              <button type="button" className={styles.searchClose} onClick={() => setSearchOpen(false)}>
+              <button
+                type="button"
+                className={styles.searchClose}
+                onClick={() => setSearchOpen(false)}
+              >
                 <X size={18} />
               </button>
             </form>
           </div>
         )}
       </nav>
+    </header>
 
       {/* Mobile Sidebar */}
       {mobileOpen && (
@@ -246,19 +310,29 @@ const Navbar = () => {
               <span className={styles.logoIcon}>✦</span>
               PECKY <strong>BEAUTY</strong>
             </span>
-            <button onClick={() => setMobileOpen(false)} className={styles.iconBtn}>
+            <button
+              onClick={() => setMobileOpen(false)}
+              className={styles.iconBtn}
+            >
               <X size={22} />
             </button>
           </div>
 
           {user.isLoggedIn && (
             <div className={styles.mobileUser}>
-              <div className={styles.avatarInitials} style={{ width: 48, height: 48, fontSize: "1.1rem" }}>
+              <div
+                className={styles.avatarInitials}
+                style={{ width: 48, height: 48, fontSize: "1.1rem" }}
+              >
                 {user.primaryInformation?.nameInitials || "U"}
               </div>
               <div>
-                <p className={styles.dropdownName}>{user.primaryInformation?.firstName}</p>
-                <p className={styles.dropdownEmail}>{user.primaryInformation?.email}</p>
+                <p className={styles.dropdownName}>
+                  {user.primaryInformation?.firstName}
+                </p>
+                <p className={styles.dropdownEmail}>
+                  {user.primaryInformation?.email}
+                </p>
               </div>
             </div>
           )}
@@ -277,26 +351,83 @@ const Navbar = () => {
 
           {user.isLoggedIn ? (
             <ul className={styles.mobileNavLinks}>
-              <li><Link to="/account" className={styles.mobileNavLink}><User size={18} /> My Account</Link></li>
-              <li><Link to="/order-status" className={styles.mobileNavLink}><Package size={18} /> My Orders</Link></li>
-              {isAdmin && <li><Link to="/admin" className={styles.mobileNavLink}><LayoutDashboard size={18} /> Admin Dashboard</Link></li>}
               <li>
-                <button className={`${styles.mobileNavLink} ${styles.mobileLogout}`} onClick={handleLogout}>
+                <Link to="/account" className={styles.mobileNavLink}>
+                  <User size={18} /> My Account
+                </Link>
+              </li>
+              <li>
+                <Link to="/order-status" className={styles.mobileNavLink}>
+                  <Package size={18} /> My Orders
+                </Link>
+              </li>
+              <li>
+                <Link to="/notifications" className={styles.mobileNavLink}>
+                  <Bell size={18} /> Notifications
+                  {unreadCount > 0 && (
+                    <span
+                      style={{
+                        marginLeft: 8,
+                        background: "var(--color-primary)",
+                        color: "#fff",
+                        fontSize: "10px",
+                        padding: "2px 6px",
+                        borderRadius: 10,
+                      }}
+                    >
+                      {unreadCount}
+                    </span>
+                  )}
+                </Link>
+              </li>
+              {isAdmin && (
+                <li>
+                  <Link to="/admin" className={styles.mobileNavLink}>
+                    <LayoutDashboard size={18} /> Admin Dashboard
+                  </Link>
+                </li>
+              )}
+              <li>
+                <button
+                  className={`${styles.mobileNavLink} ${styles.mobileLogout}`}
+                  onClick={handleLogout}
+                >
                   <LogOut size={18} /> Sign Out
                 </button>
               </li>
             </ul>
           ) : (
             <div className={styles.mobileAuthBtns}>
-              <Link to="/login" className="btn btn-primary" style={{ width: "100%", justifyContent: "center" }}>Sign In</Link>
-              <Link to="/register" className="btn btn-secondary" style={{ width: "100%", justifyContent: "center", marginTop: 12 }}>Create Account</Link>
+              <Link
+                to="/login"
+                className="btn btn-primary"
+                style={{ width: "100%", justifyContent: "center" }}
+              >
+                Sign In
+              </Link>
+              <Link
+                to="/register"
+                className="btn btn-secondary"
+                style={{
+                  width: "100%",
+                  justifyContent: "center",
+                  marginTop: 12,
+                }}
+              >
+                Create Account
+              </Link>
             </div>
           )}
         </div>
       )}
 
       {/* Mobile overlay */}
-      {mobileOpen && <div className={styles.mobileOverlay} onClick={() => setMobileOpen(false)} />}
+      {mobileOpen && (
+        <div
+          className={styles.mobileOverlay}
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
     </>
   );
 };

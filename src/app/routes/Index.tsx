@@ -13,6 +13,7 @@ import NotFound from "../ui/pages/notFound/NotFound";
 import ScrollToTop from "../ui/components/srollToTop/ScrollToTop";
 import RouteLoader from "../ui/components/routeLoader/RouteLoader";
 import Settings from "../ui/pages/settings/Settings";
+import NotificationsPage from "../ui/pages/notification/NotificationsPage";
 
 // Shared static pages
 import TermsAndConditions from "../ui/pages/footerLinksPages/TermsAndConditions";
@@ -39,6 +40,7 @@ const Index: React.FunctionComponent = () => {
         <Route path="/account" element={<MyAccountPage />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/order-status" element={<OrderStatus />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         
         {/* Admin */}
         <Route path="/admin" element={<CreateItemPage />} />

@@ -122,7 +122,6 @@ export const notificationSlice = createSlice({
     },
 
     clearReadNotifications(state) {
-      const readCount = state.items.filter((item) => item.isRead).length;
       state.items = state.items.filter((item) => !item.isRead);
     },
 
@@ -137,7 +136,6 @@ export const notificationSlice = createSlice({
     // Clean up expired notifications
     cleanupExpiredNotifications(state) {
       const now = new Date().toISOString();
-      const beforeCount = state.items.length;
 
       state.items = state.items.filter((item) => {
         // Don't remove onboarding notifications even if expired
@@ -181,6 +179,10 @@ export const notificationSlice = createSlice({
     updateUnreadCount(state) {
       state.unreadCount = state.items.filter((item) => !item.isRead).length;
     },
+    setNotifications(state, action: PayloadAction<Notification[]>) {
+      state.items = action.payload;
+      state.unreadCount = action.payload.filter(n => !n.isRead).length;
+    },
   },
 });
 
@@ -196,6 +198,7 @@ export const {
   cleanupExpiredNotifications,
   addOnboardingNotification,
   updateUnreadCount,
+  setNotifications,
 } = notificationSlice.actions;
 
 export default notificationSlice.reducer;

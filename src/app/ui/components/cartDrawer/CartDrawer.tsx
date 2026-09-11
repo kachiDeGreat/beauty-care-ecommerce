@@ -168,15 +168,6 @@ const CartDrawer: React.FC = () => {
                 })}
               </ul>
 
-              {/* Free Shipping Banner */}
-              {subtotal < 50000 && (
-                <div className={styles.shippingBanner}>
-                  <span>🚚</span>
-                  <span>
-                    Add <strong>{formatPrice(50000 - subtotal)}</strong> more for <strong>free shipping</strong>!
-                  </span>
-                </div>
-              )}
             </>
           )}
         </div>
